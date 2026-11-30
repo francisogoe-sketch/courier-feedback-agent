@@ -521,7 +521,10 @@ def main():
     # Upload to Google Drive Output Folder
     print(f"\n[3/3] Uploading updated {DATA_JSON_FILE} to Google Drive...")
     json_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    upload_file(service, DATA_JSON_FILE, json_bytes, "application/json", OUTPUT_FOLDER_ID)
+    try:
+        upload_file(service, DATA_JSON_FILE, json_bytes, "application/json", OUTPUT_FOLDER_ID)
+    except Exception as e:
+        print(f"  [WARN] Drive upload skipped for {DATA_JSON_FILE}: {e}")
 
     print(f"\n{'='*60}")
     print("  SUCCESS: Master data.json updated with all historical weeks!")
