@@ -164,13 +164,17 @@ class DriveClient:
     def upload_file(self,local_path,folder_id,mime):
         folder_id = str(folder_id).strip().rstrip(".")
         name=Path(local_path).name
-        meta={"name":name,"parents":[folder_id]}
-        media=MediaFileUpload(local_path,mimetype=mime,resumable=True)
-        f=(self.service.files()
-           .create(body=meta,media_body=media,fields="id,webViewLink",supportsAllDrives=True)
-           .execute())
-        log.info(f"  Uploaded: {name}")
-        return f.get("webViewLink","")
+        try:
+            meta={"name":name,"parents":[folder_id]}
+            media=MediaFileUpload(local_path,mimetype=mime,resumable=True)
+            f=(self.service.files()
+                .create(body=meta,media_body=media,fields="id,webViewLink",supportsAllDrives=True)
+                .execute())
+            log.info(f"  Uploaded: {name}")
+            return f.get("webViewLink","")
+        except Exception as e:
+            log.warning(f"  Drive upload skipped for {name}: {e}")
+            return ""
 
 # ── FILE PARSER ───────────────────────────────────────────────────────
 def parse_filename(name):
