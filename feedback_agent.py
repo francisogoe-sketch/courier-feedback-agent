@@ -162,6 +162,7 @@ class DriveClient:
             log.warning(f"  Delete skipped: {e}")
 
     def upload_file(self,local_path,folder_id,mime):
+        folder_id = str(folder_id).strip().rstrip(".")
         name=Path(local_path).name
         meta={"name":name,"parents":[folder_id]}
         media=MediaFileUpload(local_path,mimetype=mime,resumable=True)
@@ -766,7 +767,11 @@ class FeedbackAgentPipeline:
                 ReportBuilder(combined,Config.WEEK_LABEL,q1_sa=q1_sa,q2_sa=q2_sa).build(xp)
                 combined.to_csv(master_path,index=False); cdf.to_csv(snap_path,index=False)
                 log.info("STEP 6  Uploading (append-safe)...")
-                link=self.drive.upload_file(xp,Config.OUTPUT_FOLDER_ID,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                try:
+                    link=self.drive.upload_file(xp,Config.OUTPUT_FOLDER_ID,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                except Exception as e:
+                    log.warning(f"Drive upload skipped (continuing to dashboard publish): {e}")
+                    link=""
                 if master_id: self.drive.delete_file(master_id)
                 self.drive.upload_file(master_path,Config.OUTPUT_FOLDER_ID,"text/csv")
                 self.drive.upload_file(snap_path,Config.OUTPUT_FOLDER_ID,"text/csv")
