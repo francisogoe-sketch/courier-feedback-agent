@@ -768,7 +768,11 @@ class FeedbackAgentPipeline:
                 combined.to_csv(master_path,index=False); cdf.to_csv(snap_path,index=False)
                 log.info("STEP 6  Uploading (append-safe)...")
                 try:
-                    link=self.drive.upload_file(xp,Config.OUTPUT_FOLDER_ID,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                    try:
+                        link=self.drive.upload_file(xp,Config.OUTPUT_FOLDER_ID,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                    except Exception as e:
+                        log.warning(f"Drive upload skipped: {e}")
+                        link=""
                 except Exception as e:
                     log.warning(f"Drive upload skipped (continuing to dashboard publish): {e}")
                     link=""
