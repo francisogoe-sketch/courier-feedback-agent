@@ -2955,6 +2955,8 @@ function populateQ1PeriodValue() {
   const ds = D.q1NoQ3 || { all: [], gold: [] };
   let rows = (goldOnly === true ? (ds.gold || []) : (goldOnly === 'nongold' ? getNonGoldQ1Rows() : (ds.all || [])));
   if (courierFilter) rows = rows.filter(r => r.c === courierFilter);
+  if (marketFilter !== 'all') rows = rows.filter(r => r.m === marketFilter);
+  if (typeof platformFilter !== 'undefined' && platformFilter && platformFilter !== 'all') rows = rows.filter(r => (r.p || '').toLowerCase() === platformFilter.toLowerCase());
   if (typeof marketFilter !== 'undefined' && marketFilter && marketFilter !== 'all') rows = rows.filter(r => r.m === marketFilter);
   if (typeof platformFilter !== 'undefined' && platformFilter && platformFilter !== 'all') rows = rows.filter(r => r.p === platformFilter);
   const sel = document.getElementById('q1PeriodValue');
