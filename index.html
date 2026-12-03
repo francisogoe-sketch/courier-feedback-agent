@@ -2959,6 +2959,8 @@ function populateQ1PeriodValue() {
   if (typeof platformFilter !== 'undefined' && platformFilter && platformFilter !== 'all') rows = rows.filter(r => (r.p || '').toLowerCase() === platformFilter.toLowerCase());
   if (marketFilter !== 'all') rows = rows.filter(r => r.m === marketFilter);
   if (typeof platformFilter !== 'undefined' && platformFilter && platformFilter !== 'all') rows = rows.filter(r => (r.p || '').toLowerCase() === platformFilter.toLowerCase());
+  if (marketFilter !== 'all') rows = rows.filter(r => r.m === marketFilter);
+  if (typeof platformFilter !== 'undefined' && platformFilter && platformFilter !== 'all') rows = rows.filter(r => (r.p || '').toLowerCase() === platformFilter.toLowerCase());
   if (typeof marketFilter !== 'undefined' && marketFilter && marketFilter !== 'all') rows = rows.filter(r => r.m === marketFilter);
   if (typeof platformFilter !== 'undefined' && platformFilter && platformFilter !== 'all') rows = rows.filter(r => r.p === platformFilter);
   const sel = document.getElementById('q1PeriodValue');
