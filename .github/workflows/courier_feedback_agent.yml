@@ -52,6 +52,7 @@ jobs:
           printf "GOOGLE_CLOUD_PROJECT=pendo-feedback-agent\n" >> .env
 
       - name: Run Feedback Agent (Fetch from Drive)
+        continue-on-error: true
         run: |
           python feedback_agent.py
 
