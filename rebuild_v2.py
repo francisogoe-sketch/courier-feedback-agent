@@ -87,33 +87,28 @@ def upload_file(service, name, file_bytes, mime_type, folder_id):
         print(f"  Drive file created: {name} (id={f.get('id')})")
 
 def load_gold_courier_ids(service):
-    """Loads Gold courier IDs from local CSV/ZIP files or Google Drive."""
-    import zipfile, io
-    gold_ids = set()
-    local_patterns = ['**/*Gold*.csv', '**/*gold*.csv', '**/*Gold*.zip', '**/*gold*.zip']
-    local_files = []
-    for p in local_patterns:
-        local_files.extend(glob.glob(p, recursive=True))
-    for lf in set(local_files):
+    import zipfile, re
+    gm={}
+    fs=[]
+    for p in ["**/*Gold*.csv","**/*gold*.csv","**/*Gold*.zip","**/*gold*.zip"]: fs.extend(glob.glob(p,recursive=True))
+    def add(g,fn):
+        c=next((x for x in g.columns if "courier" in x.lower()),None)
+        if not c: return
+        mf=re.search(r"(20\d{2}-\d{2})",fn); fb=mf.group(1) if mf else "default"
+        mc=next((x for x in g.columns if x.lower()=="month"),None)
+        if mc:
+            for mv,gr in g.groupby(mc): gm.setdefault(str(mv).strip()[:7],set()).update(gr[c].dropna().astype(str).str.strip().str.lower().unique())
+        else: gm.setdefault(fb,set()).update(g[c].dropna().astype(str).str.strip().str.lower().unique())
+    for lf in set(fs):
         try:
-            if lf.endswith('.zip'):
-                with zipfile.ZipFile(lf) as zf:
-                    for member in zf.namelist():
-                        if member.endswith('.csv'):
-                            with zf.open(member) as zf_file:
-                                gdf = pd.read_csv(zf_file, low_memory=False)
-                                col = next((c for c in gdf.columns if 'courier' in c.lower()), None)
-                                if col:
-                                    gold_ids.update(gdf[col].dropna().astype(str).unique())
-            else:
-                gdf = pd.read_csv(lf, low_memory=False)
-                col = next((c for c in gdf.columns if 'courier' in c.lower()), None)
-                if col:
-                    gold_ids.update(gdf[col].dropna().astype(str).unique())
-        except Exception as e:
-            print(f"  Warning reading gold file {lf}: {e}")
-    print(f"  Loaded {len(gold_ids):,} Gold Courier IDs.")
-    return gold_ids
+            if lf.endswith(".zip"):
+                with zipfile.ZipFile(lf) as z:
+                    for m in z.namelist():
+                        if m.endswith(".csv"): add(pd.read_csv(z.open(m),low_memory=False),lf+"::"+m)
+            else: add(pd.read_csv(lf,low_memory=False),lf)
+        except Exception as e: print(f"  Warning reading gold file {lf}: {e}")
+    for mk in sorted(gm): print(f"  Loaded {len(gm[mk]):,} Gold Courier IDs for {mk}.")
+    return gm
 
 def load_all_surveys(service):
     """Loads master Parquet and safely ingests only complete (42-file) weekly batches from Drive."""
@@ -402,13 +397,22 @@ def process_and_assemble(df_raw, gold_ids):
         }
 
     transcripts_all = [build_transcript_record(r) for _, r in df_transcripts.iterrows()]
-    transcripts_gold = [t for t in transcripts_all if t["c"] in gold_ids]
+    if isinstance(gold_ids,dict):
+        sm=sorted([k for k in gold_ids if k!="default"])
+        def _ga(c,d):
+            c=str(c).strip().lower(); mk=str(d)[:7]
+            if mk in gold_ids: return c in gold_ids[mk]
+            pr=[k for k in sm if k<=mk]
+            return c in (gold_ids[pr[-1]] if pr else (gold_ids[sm[0]] if sm else gold_ids.get("default",set())))
+    else:
+        def _ga(c,d): return str(c).strip().lower() in gold_ids
+    transcripts_gold = [t for t in transcripts_all if _ga(t["c"],t["d"])]
 
     q1_only_all = [
         {"d": r["d"], "m": r["m"], "p": r["p"], "q": r["q1"], "s": int(r.get("score", 1 if r["is_neg"] else 5)), "c": r["c"], "w": r["w"], "n": bool(r["is_neg"])}
         for _, r in df_q1_only.iterrows()
     ]
-    q1_only_gold = [q for q in q1_only_all if q["c"] in gold_ids]
+    q1_only_gold = [q for q in q1_only_all if _ga(q["c"],q["d"])]
 
     def compute_stats(rows):
         tot = len(rows)
