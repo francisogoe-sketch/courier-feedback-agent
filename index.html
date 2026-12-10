@@ -1731,7 +1731,7 @@ function updateExecutiveSummary(period, allTime) {
   const tmn = me.length ? me[0][1].neg : 0;
   const rd = Math.round((period.resPct - allTime.resPct) * 10) / 10;
   const rt = (rd >= 0 ? '+' : '') + rd + ' pp vs avg';
-  t.innerHTML = 'During <strong>' + pn + '</strong>, <strong>' + tq.toLocaleString() + ' couriers</strong> submitted Q1 ratings (<strong>' + op + '% positive</strong> / <strong>' + on + '% negative</strong>), alongside <strong>' + period.total.toLocaleString() + ' qualitative Q3 transcripts</strong>. Transcript negative sentiment (' + period.negQ1Pct + '%) is ' + dw + ' the all-time baseline (' + allTime.negQ1Pct + '%).';
+  t.innerHTML = 'During <strong>' + pn + '</strong>, <strong>' + tq.toLocaleString() + ' couriers</strong> submitted Q1 ratings (<strong>' + op + '% positive</strong> / <strong>' + on + '% negative</strong>), alongside <strong>' + period.total.toLocaleString() + ' qualitative Q3 transcripts</strong>. Q3 transcript negative sentiment (' + period.negQ1Pct + '%) is ' + dw + ' the all-time baseline (' + allTime.negQ1Pct + '%).';
   g.innerHTML = '<div class="exec-insight-item"><span class="exec-insight-label">Primary Pain Point</span><strong>' + tp + '</strong> (' + tc.toLocaleString() + ' negative mentions, ' + tn + '% negative rate)</div><div class="exec-insight-item"><span class="exec-insight-label">Top Negative Market</span><strong>' + tm + '</strong> accounts for <strong>' + ts + '%</strong> of negative Q3 feedback (' + tmn.toLocaleString() + ' transcripts)</div><div class="exec-insight-item"><span class="exec-insight-label">Support Resolution</span><strong>' + period.resPct + '%</strong> resolved (' + period.resCount.toLocaleString() + ' of ' + period.total.toLocaleString() + ' transcripts, ' + rt + ')</div>';
 }
 
@@ -2640,7 +2640,7 @@ function render() {
   const q1PeriodMetrics = computeQ1Metrics(allQ1Period);
   const q1AllTimeMetrics = computeQ1Metrics(allQ1AllTime);
 
-  renderCard('negQ1', q1PeriodMetrics.negQ1Pct, q1AllTimeMetrics.negQ1Pct, 'pp', false);
+  renderCard('negQ1', q1PeriodMetrics.negQ1Pct, q1AllTimeMetrics.negQ1Pct, 'pp', false); document.getElementById('negQ1Sub').innerHTML += ' \u2022 Q3 transcripts: <strong>' + period.negQ1Pct + '%</strong> neg';
   renderCard('posQ1', q1PeriodMetrics.posQ1Pct, q1AllTimeMetrics.posQ1Pct, 'pp', true);
   renderCard('res', period.resPct, allTime.resPct, 'pp', true);
   const q1OnlyRowsPeriod = allQ1Period.slice(period.total);
@@ -3788,7 +3788,7 @@ function copyExecutiveSummaryToClipboard(btn) {
       q1OnlySec.querySelectorAll('tbody tr').forEach(tr => {
         const lastTd = tr.lastElementChild;
         if (!lastTd || lastTd.dataset.uxCourierBound) return;
-        const cid = (lastTd.getAttribute('title') || lastTd.textContent || '').replace(/\.\.\.$/, '').trim();
+        const cid = (lastTd.querySelector('[title]')?.getAttribute('title') || lastTd.getAttribute('title') || lastTd.textContent || '').replace(/^[★\u2605]\s*Gold\s*/i, '').replace(/\.\.\.$/, '').trim();
         if (cid.length >= 8) {
           lastTd.dataset.uxCourierBound = '1';
           lastTd.classList.add('ux-courier-link');
